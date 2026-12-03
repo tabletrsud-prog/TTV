@@ -649,13 +649,44 @@ input:focus-visible,textarea:focus-visible{outline:none}
 /* PWA */
 .mo[hidden]{display:none!important}
 @media (display-mode:standalone){header{padding-top:calc(env(safe-area-inset-top) + 18px)}}
+/* ===== Layar PIN ===== */
+.pin-lock{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(120% 80% at 50% 0%,#0d3a44 0%,#06191d 55%,#040f12 100%)}
+.pin-lock[hidden]{display:none}
+.pin-box{width:100%;max-width:360px;padding:28px 22px 22px;border-radius:22px;background:var(--card);border:1px solid var(--fline);
+  box-shadow:0 30px 80px -20px rgba(0,0,0,.6);text-align:center;color:var(--tx)}
+.pin-logo{width:72px;height:72px;margin:0 auto 10px}
+.pin-eb{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.04em;color:var(--mu)}
+.pin-box h2{margin:4px 0 8px;font-size:19px}
+.pin-sub{margin:0 0 18px;font-size:13.5px;color:var(--mu);line-height:1.45}
+.pin-f{display:flex;gap:8px;align-items:stretch}
+.pin-f input{flex:1;min-width:0;text-align:center;font-size:22px;letter-spacing:.3em;font-weight:800;padding:12px}
+.pin-f input::placeholder{letter-spacing:normal;font-size:15px;font-weight:600}
+.pin-show{flex:none;padding:0 12px;border-radius:12px;border:1px solid var(--fline);background:var(--field);color:var(--mu);font-weight:700;font-size:13px;cursor:pointer}
+.pin-rem{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;font-size:13.5px;color:var(--mu);cursor:pointer}
+.pin-rem input{width:18px;height:18px;accent-color:var(--ac)}
+.pin-err{min-height:20px;margin:6px 0 10px;font-size:13.5px;font-weight:700;color:var(--bd2)}
+.pin-box .pb{width:100%}
 </style></head><body>
 
+<div id="pinLock" class="pin-lock" hidden role="dialog" aria-modal="true" aria-labelledby="pinT">
+  <form class="pin-box" id="pinForm" autocomplete="off" novalidate>
+    <div class="logo pin-logo" role="img" aria-label="Logo RSUD dr. Soeroto Ngawi"></div>
+    <p class="pin-eb">IGD RSUD dr. Soeroto Ngawi</p>
+    <h2 id="pinT">Pencatatan Tanda Vital Pasien</h2>
+    <p class="pin-sub">Data pasien dilindungi PIN. Minta PIN ke penanggung jawab IGD.</p>
+    <div class="pin-f"><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan PIN" maxlength="32" aria-label="PIN"><button type="button" class="pin-show" id="pinShow">Lihat</button></div>
+    <label class="pin-rem"><input type="checkbox" id="pinRem" checked> Ingat PIN di perangkat ini</label>
+    <div class="pin-err" id="pinErr" role="alert"></div>
+    <button class="pb" id="pinGo" type="submit">Masuk</button>
+  </form>
+</div>
 <header><div class="in">
   <div class="logo" role="img" aria-label="Logo RSUD dr. Soeroto Ngawi"></div>
   <div><p class="eyebrow">IGD RSUD dr. Soeroto Ngawi</p><h1>Pencatatan Tanda Vital Pasien</h1></div>
   <div class="hr">
     <div class="sync bz" id="syncp"><i></i><span id="msg">Memuat sistem...</span></div>
+    <button type="button" class="mo" id="lockBtn" hidden title="Kunci aplikasi (PIN diminta lagi)" aria-label="Kunci aplikasi"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3zm3 4a2 2 0 0 1 1 3.7V19h-2v-1.3A2 2 0 0 1 12 14z"/></svg></button>
     <button type="button" class="mo" id="installBtn" hidden title="Pasang sebagai aplikasi" aria-label="Pasang sebagai aplikasi"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM5 18h14v2H5z"/></svg></button>
     <button type="button" class="mo" id="motion" aria-pressed="false" title="Kurangi animasi" aria-label="Kurangi animasi"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9zM5 15l.7 1.8 1.8.7-1.8.7L5 20l-.7-1.8L2.5 17.5l1.8-.7z"/></svg></button>
   </div>
@@ -788,16 +819,74 @@ function gas(fn,arg){
   return new Promise((ok,no)=>GAS.withSuccessHandler(t=>{try{ok(typeof t==="string"?JSON.parse(t):t);}catch(e){no(new Error("BADJSON"));}})
     .withFailureHandler(err=>no(err instanceof Error?err:new Error(String(err&&err.message||err))))[fn](arg));
 }
+// ===== PIN pengaman =====
+// PIN diatur di Apps Script: Project Settings > Script properties > APP_PIN.
+// Selama APP_PIN kosong, aplikasi terbuka tanpa PIN.
+let PIN="";try{PIN=localStorage.getItem("ttvPin")||sessionStorage.getItem("ttvPin")||"";}catch(_){}
+const withKey=o=>Object.assign({},o,PIN?{key:PIN}:{});
+function cekAuth(j){
+  if(j&&j.error==="unauthorized"){const e=new Error("unauthorized");e.auth=true;if(window.mintaPin)window.mintaPin();throw e;}
+  return j;
+}
 async function apiGetData(){
   if(!GAS&&!WEB_APP_URL)throw new Error("Alamat Apps Script belum diisi di config.js");
-  if(GAS) return gas("apiGet",{v:"2"});
-  const r=await fetch(WEB_APP_URL+"?v=2");return r.json();
+  if(GAS) return cekAuth(await gas("apiGet",withKey({v:"2"})));
+  const r=await fetch(WEB_APP_URL,{method:"POST",body:JSON.stringify(withKey({action:"data"}))});return cekAuth(await r.json());
 }
 async function apiPostData(body){
   if(!GAS&&!WEB_APP_URL)throw new Error("Alamat Apps Script belum diisi di config.js");
-  if(GAS) return gas("apiPost",body);
-  const r=await fetch(WEB_APP_URL,{method:"POST",body:JSON.stringify(body)});return r.json();
+  if(GAS) return cekAuth(await gas("apiPost",withKey(body)));
+  const r=await fetch(WEB_APP_URL,{method:"POST",body:JSON.stringify(withKey(body))});return cekAuth(await r.json());
 }
+(function(){
+  let salah=0,tahanSampai=0,tmr=null;
+  const el=id=>document.getElementById(id);
+  function tutup(){el("pinLock").hidden=true;document.body.classList.remove("lock");}
+  window.mintaPin=function(){
+    const L=el("pinLock");if(!L||!L.hidden)return;
+    L.hidden=false;document.body.classList.add("lock");
+    el("pinErr").textContent=PIN?"PIN sudah tidak berlaku. Masukkan PIN yang baru.":"";
+    PIN="";try{localStorage.removeItem("ttvPin");sessionStorage.removeItem("ttvPin");}catch(_){}
+    el("pinIn").value="";setTimeout(()=>el("pinIn").focus(),60);
+    const lb=el("lockBtn");if(lb)lb.hidden=true;
+  };
+  function hitungMundur(){
+    const sisa=Math.ceil((tahanSampai-Date.now())/1000);
+    if(sisa>0){el("pinGo").disabled=true;el("pinGo").textContent=`Tunggu ${sisa} dtk`;tmr=setTimeout(hitungMundur,500);}
+    else{el("pinGo").disabled=false;el("pinGo").textContent="Masuk";tmr=null;}
+  }
+  document.addEventListener("DOMContentLoaded",()=>{
+    if(PIN&&el("lockBtn"))el("lockBtn").hidden=false;
+    el("pinForm").addEventListener("submit",async ev=>{
+      ev.preventDefault();
+      if(Date.now()<tahanSampai)return;
+      const v=el("pinIn").value.trim();
+      if(!v){el("pinErr").textContent="PIN belum diisi";el("pinIn").focus();return;}
+      el("pinGo").disabled=true;el("pinGo").textContent="Memeriksa…";el("pinErr").textContent="";
+      PIN=v;
+      try{
+        await apiGetData();
+        try{(el("pinRem").checked?localStorage:sessionStorage).setItem("ttvPin",v);}catch(_){}
+        salah=0;tutup();el("lockBtn").hidden=false;
+        try{navigator.vibrate&&navigator.vibrate([70,90,70]);}catch(_){}
+        if(window.muatUlang)window.muatUlang();
+      }catch(e){
+        try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(_){}
+        if(e.auth){
+          PIN="";salah++;el("pinLock").hidden=false;document.body.classList.add("lock");
+          el("pinErr").textContent="PIN salah"+(salah>=3&&salah<5?` (${5-salah} kali lagi sebelum ditahan 30 detik)`:"");
+          el("pinIn").select();
+          if(salah>=5){salah=0;tahanSampai=Date.now()+30000;el("pinErr").textContent="Terlalu banyak PIN salah. Coba lagi setelah 30 detik.";}
+        }else{PIN="";el("pinErr").textContent="Tidak bisa terhubung ke Cloud. Periksa internet lalu coba lagi.";}
+      }finally{if(!tmr)hitungMundur();}
+    });
+    el("pinShow").addEventListener("click",()=>{const i=el("pinIn");i.type=i.type==="password"?"text":"password";el("pinShow").textContent=i.type==="password"?"Lihat":"Sembunyikan";i.focus();});
+    el("lockBtn").addEventListener("click",()=>{
+      try{localStorage.removeItem("ttvPin");sessionStorage.removeItem("ttvPin");}catch(_){}
+      location.reload();
+    });
+  });
+})();
 
 window.onload = function() {
   try {
@@ -980,11 +1069,13 @@ window.onload = function() {
         render();renderPantau();if(curPid)showUkurBar();
         if(!quiet)setMsg("Siap & sinkron ✔","ok");
       }catch(e){
-        if(window.TTV_PWA&&!WEB_APP_URL){setMsg("Alamat Apps Script belum diisi","er");if(!quiet)toast("Alamat Apps Script (/exec) belum diisi di file config.js","er",8000);}
+        if(e&&e.auth){setMsg("Masukkan PIN untuk membuka data","er");}
+        else if(window.TTV_PWA&&!WEB_APP_URL){setMsg("Alamat Apps Script belum diisi","er");if(!quiet)toast("Alamat Apps Script (/exec) belum diisi di file config.js","er",8000);}
         else if(!quiet){setMsg("Gagal memuat dari cloud","er");toast("Riwayat gagal dimuat. Periksa koneksi internet.","er");}
         if(!data.length)$("tb").innerHTML='<tr class="loading"><td colspan="12">Riwayat belum bisa dimuat — ketuk Muat ulang untuk mencoba lagi</td></tr>';
       }finally{loading=false;updTime(false);}
     }
+    window.muatUlang=()=>loadData();
     // Muat ulang otomatis saat aplikasi dibuka kembali & tiap 2 menit (perawat lain bisa menambah data)
     document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") loadData(true); });
     setInterval(()=>{ if(document.visibilityState==="visible"&&!scanning) loadData(true); },120000);
@@ -1078,13 +1169,14 @@ $("q").addEventListener("input",render);
     VITAL_KEYS.forEach(k=>$(k).addEventListener("input",()=>$(k).closest(".vt").classList.remove("ai")));
 
     async function postScan(base64){
-      if(GAS) return gas("apiPost",{action:"scan",image:base64});
+      if(GAS) return cekAuth(await gas("apiPost",withKey({action:"scan",image:base64})));
       const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),75000);
       try{
         if(!WEB_APP_URL)throw new Error("Alamat Apps Script belum diisi di config.js");
-        const res=await fetch(WEB_APP_URL,{method:"POST",body:JSON.stringify({action:"scan",image:base64}),signal:ctl.signal});
-        const txt=await res.text();
-        try{return JSON.parse(txt);}catch(_){throw new Error("BADJSON");}
+        const res=await fetch(WEB_APP_URL,{method:"POST",body:JSON.stringify(withKey({action:"scan",image:base64})),signal:ctl.signal});
+        const txt=await res.text();let j;
+        try{j=JSON.parse(txt);}catch(_){throw new Error("BADJSON");}
+        return cekAuth(j);
       }finally{clearTimeout(to);}
     }
 

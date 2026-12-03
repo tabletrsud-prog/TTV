@@ -5,7 +5,7 @@
  * - index.html: ambil versi terbaru dari internet dulu; bila tidak ada sinyal, pakai simpanan.
  * Setiap kali index.html diperbarui di GitHub, cukup naikkan angka VERSI di bawah ini.
  */
-const VERSI = "ttv-igd-v2";
+const VERSI = "ttv-igd-v3";
 const SHELL = [
   "./",
   "./index.html",
